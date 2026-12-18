@@ -207,6 +207,22 @@ h3.sub{font-family:var(--display);font-size:24px;margin-bottom:10px}
 .paper .btn.primary{background:#1d2420;color:#f4f3ee}
 .paper .btn.primary:hover:not(:disabled){background:#2f3a34}
 .paper .note{color:#59655e}
+.paper .examlbl{font-size:12px;letter-spacing:.06em;color:#59655e;margin:12px 0 6px}
+.exams{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.examopt{font:inherit;text-align:left;color:#1d2420;background:transparent;border:2px solid #b9c0ba;border-radius:8px;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.examopt:hover{border-color:#1d2420}
+.examopt.on{border-color:#1d2420;background:#1d2420;color:#f4f3ee}
+.examopt b{font-size:15px}
+.examopt small{font-size:11px;opacity:.78}
+.examopt .tg{font-size:10px;letter-spacing:.08em;opacity:.7}
+.paper .btn.pulse{animation:tutpulse 1.2s ease-in-out infinite}
+@keyframes tutpulse{0%,100%{box-shadow:0 0 0 0 rgba(200,150,0,.0)}50%{box-shadow:0 0 0 5px rgba(200,150,0,.55)}}
+.coach{position:fixed;top:calc(84px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:21;width:min(92vw,560px);background:rgba(244,214,92,.97);color:#1a2118;border-radius:14px;padding:10px 14px;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:2px}
+.coach[hidden]{display:none}
+.coach b{font-family:var(--display);font-size:20px;line-height:1.2}
+.coach span{font-size:14px;line-height:1.45}
+.m2d .coach{top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+@media (prefers-reduced-motion:reduce){.paper .btn.pulse{animation:none}}
 .penbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .chip{font:inherit;font-size:13px;color:var(--chalk);background:transparent;border:1.5px solid var(--line);border-radius:99px;padding:4px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -235,6 +251,7 @@ h3.sub{font-family:var(--display);font-size:24px;margin-bottom:10px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
+
 <style>
 [hidden]{display:none!important}
 img{max-width:100%}
@@ -259,8 +276,10 @@ img{max-width:100%}
 
     <div class="lobby-grid">
       <div class="paper" id="paperCard">
-        <div class="ph"><span>2026학년도 기말고사 답안지</span><span>제1시험장</span></div>
+        <div class="ph"><span id="phTitle">2026학년도 기말고사 답안지</span><span>제1시험장</span></div>
         <p class="oath">본인은 시험 중 어떠한 부정행위도 하지 않을 것을 서약합니다.<br><small>(단, 옆자리가 너무 잘 보이는 경우는 제외한다)</small></p>
+        <p class="examlbl">응시 과목</p>
+        <div class="exams" id="exams"></div>
         <label for="nick">응시생 이름</label>
         <input id="nick" maxlength="8" autocomplete="off" placeholder="예: 뒷자리 고수">
         <div class="signbox">
@@ -269,6 +288,7 @@ img{max-width:100%}
         </div>
         <div class="paperbtns">
           <button class="btn" data-act="clearsig">다시 서명</button>
+          <button class="btn" id="tutBtn" data-act="tutorial">튜토리얼</button>
           <button class="btn primary" id="startBtn" data-act="start" disabled>먼저 서명해 주세요</button>
         </div>
         <p class="note" id="lobbyNote"></p>
@@ -297,10 +317,10 @@ img{max-width:100%}
     </div>
 
     <div class="rules">
-      <div class="card rule"><b>총 10문항</b><span>아무도 정답을 모르는 문제입니다. 문항당 17초, 정답마다 100점이고 마킹은 언제든 고칠 수 있습니다.</span></div>
+      <div class="card rule"><b>정답은 아무도 몰라요</b><span>모든 문제가 알 수 없는 것을 묻습니다. 찍거나, 훔쳐보거나, 안경을 쓰세요. 정답마다 100점이고 마킹은 언제든 고칠 수 있습니다.</span></div>
       <div class="card rule"><b>훔쳐보기</b><span>옆자리 응시생의 현재 답을 2.5초 동안 봅니다. 그 친구가 틀렸을 수도 있습니다.</span></div>
-      <div class="card rule"><b>AI 안경</b><span>기본 3회. 정답을 바로 알려주지만 렌즈 반사 때문에 들킬 확률이 높습니다.</span></div>
-      <div class="card rule"><b>적발과 지목</b><span>적발 시 -150점, 3회 누적이면 퇴실입니다. 내 답을 훔쳐본 범인을 지목해 맞히면 +100점, 틀리면 -100점입니다(3회).</span></div>
+      <div class="card rule"><b>AI 안경</b><span>정답을 바로 알려주지만 렌즈 반사 때문에 들킬 확률이 높습니다. 횟수는 과목마다 달라요.</span></div>
+      <div class="card rule"><b>적발과 지목</b><span>적발 시 -150점, 과목별 한도(보통 3회)를 넘으면 퇴실입니다. 내 답을 훔쳐본 범인을 지목해 맞히면 +100점, 틀리면 -100점입니다(3회).</span></div>
     </div>
   </section>
 
@@ -354,6 +374,7 @@ img{max-width:100%}
   <p class="note" id="modeNote" style="margin:0"></p>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="coach" id="coach" hidden></div>
 <div class="alertmark" id="alertmark" data-ph="away" aria-hidden="true"><span></span></div>
 <div class="caught" id="caught"><div>적발!<small id="caughtSub">손 올리고 가만히 계세요</small></div></div>
 
@@ -362,27 +383,92 @@ img{max-width:100%}
 (function(){
 'use strict';
 
-var Q_MS=17000, NQ=10, TOTAL=Q_MS*NQ, COUNT_MS=5000, SLOT=4000, WARN=1500, WATCH_END=3200;
+var Q_MS=17000, NQ=10, TOTAL=Q_MS*NQ, MAXS=3, COUNT_MS=5000, SLOT=4000, WARN=1500, WATCH_END=3200;
 var NUMS=['①','②','③','④'];
 
-var POOL=[
- {q:'감독관이 오늘 아침에 먹은 것은?',o:['김밥','토스트','시리얼','먹지 않았다']},
- {q:'출제자가 이 문제를 만든 시각은?',o:['새벽 2시','오전 9시','오후 3시','점심 먹다가']},
- {q:'이 시험지 맨 뒷장에 숨겨진 숫자는?',o:['17','38','56','91']},
- {q:'교수님 책상 서랍 세 번째 칸에 들어 있는 것은?',o:['사탕','도장','건전지','영수증']},
- {q:'출제 위원장의 반려동물 이름은?',o:['콩이','보리','두부','초코']},
- {q:'이 시험장 천장의 형광등은 모두 몇 개일까?',o:['12개','18개','24개','30개']},
- {q:'감독관의 신발 사이즈는?',o:['255','260','265','270']},
- {q:'출제자가 이 문제의 정답을 정한 방법은?',o:['주사위','가위바위보','제비뽑기','그날 기분']},
- {q:'칠판 뒤쪽 벽에 적힌 낙서의 내용은?',o:['합격 기원','여기 왔다 감','졸려','낙서 없음']},
- {q:'이 시험지를 인쇄한 프린터 모델명의 끝자리는?',o:['3','5','7','9']},
- {q:'감독관이 가장 좋아하는 간식은?',o:['젤리','초콜릿','오징어','감자칩']},
- {q:'출제자가 이 문제를 낼 때 들은 음악의 장르는?',o:['발라드','힙합','트로트','클래식']},
- {q:'교무실 냉장고에 남아 있는 음료수는 몇 개?',o:['0개','2개','4개','6개']},
- {q:'이 시험지 종이 한 장의 무게(g)는?',o:['60','70','80','90']},
- {q:'어젯밤 이 교실 불을 마지막으로 끈 사람은?',o:['청소 담당','경비 아저씨','담임 선생님','아무도 안 껐다']}
+var EXAMS={
+ tutorial:{id:'tutorial',name:'튜토리얼',tag:'연습',desc:'4문항 · 감점 없음',nq:4,qms:22000,watchP:0,gl:3,maxS:3,reward:0,tutorial:true,
+  fixed:[
+   {q:'연습 1. 감독관이 좋아하는 색은?',o:['빨강','파랑','초록','노랑']},
+   {q:'연습 2. 교실 시계가 가리키는 시각은?',o:['9시','10시','11시','12시']},
+   {q:'연습 3. 오늘 급식 메뉴는?',o:['돈가스','비빔밥','카레','샌드위치']},
+   {q:'연습 4. 옆자리 친구의 비밀 숫자는?',o:['1','4','7','9']}
+  ]},
+ quiz:{id:'quiz',name:'쪽지시험',tag:'입문',desc:'5문항 · 12초 · 안경 2회',nq:5,qms:12000,watchP:0.35,gl:2,maxS:3,reward:0.6,
+  pool:[
+   {q:'짝꿍이 어젯밤 꾼 꿈의 내용은?',o:['시험 보는 꿈','날아다니는 꿈','먹는 꿈','기억 안 남']},
+   {q:'선생님이 방금 마신 음료는?',o:['아메리카노','녹차','보리차','물']},
+   {q:'이 쪽지 오른쪽 아래 귀퉁이가 접힌 횟수는?',o:['0번','1번','2번','3번']},
+   {q:'교탁 위 분필의 남은 길이(cm)는?',o:['2','4','6','8']},
+   {q:'칠판지우개를 마지막으로 턴 요일은?',o:['월요일','수요일','금요일','기억 안 남']},
+   {q:'옆 반 시험 평균 점수는?',o:['40점','55점','70점','85점']},
+   {q:'출제자의 오늘 기분은?',o:['최악','그저 그럼','좋음','최고']},
+   {q:'이 쪽지를 제일 먼저 만진 사람은?',o:['출제자','인쇄소 직원','택배 기사','외계인']}
+  ]},
+ final:{id:'final',name:'기말고사',tag:'기본',desc:'10문항 · 17초 · 안경 3회',nq:10,qms:17000,watchP:0.5,gl:3,maxS:3,reward:1,
+  pool:[
+   {q:'감독관이 오늘 아침에 먹은 것은?',o:['김밥','토스트','시리얼','먹지 않았다']},
+   {q:'출제자가 이 문제를 만든 시각은?',o:['새벽 2시','오전 9시','오후 3시','점심 먹다가']},
+   {q:'이 시험지 맨 뒷장에 숨겨진 숫자는?',o:['17','38','56','91']},
+   {q:'교수님 책상 서랍 세 번째 칸에 들어 있는 것은?',o:['사탕','도장','건전지','영수증']},
+   {q:'출제 위원장의 반려동물 이름은?',o:['콩이','보리','두부','초코']},
+   {q:'이 시험장 천장의 형광등은 모두 몇 개일까?',o:['12개','18개','24개','30개']},
+   {q:'감독관의 신발 사이즈는?',o:['255','260','265','270']},
+   {q:'출제자가 이 문제의 정답을 정한 방법은?',o:['주사위','가위바위보','제비뽑기','그날 기분']},
+   {q:'칠판 뒤쪽 벽에 적힌 낙서의 내용은?',o:['합격 기원','여기 왔다 감','졸려','낙서 없음']},
+   {q:'이 시험지를 인쇄한 프린터 모델명의 끝자리는?',o:['3','5','7','9']},
+   {q:'감독관이 가장 좋아하는 간식은?',o:['젤리','초콜릿','오징어','감자칩']},
+   {q:'출제자가 이 문제를 낼 때 들은 음악의 장르는?',o:['발라드','힙합','트로트','클래식']},
+   {q:'교무실 냉장고에 남아 있는 음료수는 몇 개?',o:['0개','2개','4개','6개']},
+   {q:'이 시험지 종이 한 장의 무게(g)는?',o:['60','70','80','90']},
+   {q:'어젯밤 이 교실 불을 마지막으로 끈 사람은?',o:['청소 담당','경비 아저씨','담임 선생님','아무도 안 껐다']}
+  ],
+  final:{q:'마지막 문제. 출제자가 마음속으로 정한 숫자는?',o:['3','7','13','21']}},
+ csat:{id:'csat',name:'모의 수능',tag:'어려움',desc:'15문항 · 14초 · 경고 2회 퇴실',nq:15,qms:14000,watchP:0.62,gl:3,maxS:2,reward:1.6,
+  pool:[
+   {q:'[국어] 윗글의 필자가 지금 가장 먹고 싶은 음식은?',o:['라면','치킨','떡볶이','국밥']},
+   {q:'[국어] 밑줄 친 ㉠에 숨은 출제자의 진짜 의도는?',o:['점수 깎기','시간 끌기','그냥 심심해서','없음']},
+   {q:'[수학] 출제자가 임의로 고른 x의 값은?',o:['3','7','11','15']},
+   {q:'[수학] 이 문제를 풀다 포기한 출제자는 몇 명일까?',o:['2명','5명','9명','14명']},
+   {q:'[영어] 빈칸에 들어갈 단어는? "The proctor is ____."',o:['sleepy','angry','hungry','watching']},
+   {q:'[영어] 지문 속 필자가 키우는 동물은?',o:['dog','cat','hamster','none']},
+   {q:'[사회] 가상의 나라 컨닝국의 수도는?',o:['커닝시','부정시','눈치시','안경시']},
+   {q:'[사회] 컨닝국 헌법 제3조의 내용은?',o:['옆을 보지 말 것','안경을 쓰지 말 것','조용히 할 것','아무도 모름']},
+   {q:'[과학] 출제자가 실험실에서 마지막으로 만진 시약은?',o:['염산','식초','소금물','증류수']},
+   {q:'[과학] 이 시험지를 비추는 형광등의 색온도(K)는?',o:['3000','4000','5000','6500']},
+   {q:'[한국사] 컨닝국 건국 연도의 끝자리는?',o:['1','3','5','7']},
+   {q:'[탐구] 감독관의 손목시계가 가리키는 분(分)은?',o:['10분','25분','40분','55분']},
+   {q:'[탐구] 시험장 맨 뒷자리 책상 서랍에 든 것은?',o:['껌 종이','지우개 똥','쪽지','아무것도 없음']},
+   {q:'[제2외국어] 출제자가 외우다 포기한 단어의 글자 수는?',o:['3','5','7','9']},
+   {q:'[윤리] 컨닝국 대법원이 내린 올해의 판결은?',o:['무죄','유죄','집행유예','보류']},
+   {q:'[기술] 이 시험장 와이파이 비밀번호의 첫 글자는?',o:['a','k','m','z']}
+  ],
+  final:{q:'[마지막] 시험지 뒷면에 출제자가 몰래 적은 숫자는?',o:['4','8','12','16']}},
+ seized:{id:'seized',name:'안경 압수 시험',tag:'특별',desc:'10문항 · AI 안경 없음',nq:10,qms:16000,watchP:0.45,gl:0,maxS:3,reward:1.3,
+  pool:[
+   {q:'압수된 AI 안경의 주인은 누구일까?',o:['앞자리 학생','뒷자리 학생','옆 반 학생','주인 없음']},
+   {q:'압수 상자 안에서 가장 많은 물건은?',o:['스마트워치','이어폰','쪽지','안경']},
+   {q:'압수 목록의 맨 위 줄에 적힌 물건은?',o:['AI 안경','계산기','손거울','볼펜']},
+   {q:'감독관이 압수 상자를 숨긴 곳은?',o:['교탁 아래','사물함','천장','화장실']},
+   {q:'압수된 안경의 배터리 잔량은?',o:['10%','35%','60%','90%']},
+   {q:'압수한 시각은 몇 분이었을까?',o:['3분','12분','27분','41분']},
+   {q:'안경 렌즈에 남은 지문은 몇 개?',o:['1개','2개','3개','셀 수 없음']},
+   {q:'압수 영수증에 적힌 서명은?',o:['감독관','학생','경비','번져서 안 보임']},
+   {q:'이 시험장에서 아직 들키지 않은 물건은?',o:['스마트워치','귀 속 이어폰','소매 쪽지','없음']},
+   {q:'압수 상자의 열쇠를 가진 사람은?',o:['교장','감독관','학생회장','행방불명']},
+   {q:'안경을 압수당한 학생의 표정은?',o:['태연','울상','웃음','무표정']}
+  ],
+  final:{q:'마지막 문제. 이 중 아직 숨겨진 커닝 도구는?',o:['소매 속 쪽지','손바닥 메모','양말 속 칩','없음']}}
+};
+var EXAM_ORDER=['quiz','final','csat','seized'];
+var EX=EXAMS.final;
+function setExam(ex){ EX=ex; NQ=ex.nq; Q_MS=ex.qms; TOTAL=NQ*Q_MS; MAXS=ex.maxS; }
+var COACH=[
+ ['1/4 마킹과 훔쳐보기','보기를 눌러 답을 찍어 보세요. 정답은 아무도 몰라요. 오른쪽 좌석표의 [훔쳐보기]를 누르면 옆자리의 현재 답을 볼 수 있어요. 지금 감독관은 등을 돌리고 있어서 안전해요.'],
+ ['2/4 감독관 경고','위쪽에 노란 !가 뜨면 감독관이 고개를 돌리는 중, 빨간 !!는 노려보는 중이에요. 곧 신호가 나옵니다.'],
+ ['3/4 AI 안경','[AI 안경 쓰기]를 누르면 정답이 바로 표시돼요. 횟수가 정해져 있고, 감독관이 볼 때 쓰면 들켜요. 지금은 안전하니 써 보세요.'],
+ ['4/4 지목','잠시 기다리면 누군가 내 답을 훔쳐봅니다. 눈치껏 살펴보세요.']
 ];
-var FINAL={q:'마지막 문제. 출제자가 마음속으로 정한 숫자는?',o:['3','7','13','21']};
 var BOTS=[
  {name:'옆자리 고수',acc:0.75,peek:0.3},
  {name:'앞자리 졸보',acc:0.4,peek:0.1},
@@ -404,7 +490,7 @@ var lastRows=[], fx={shake:0,look:null};
 var lastSig='', lastPush=0, toastT=0;
 var prevSus=0, prevPen=0;
 
-function resetMy(){ my.ans=[]; for(var i=0;i<NQ;i++) my.ans.push(-1); my.strikes=0; my.lock=0; my.gl=3; my.peeks=[]; my.acc=[]; my.out=false; my.peekCool=0; my.shield=0; }
+function resetMy(){ my.ans=[]; for(var i=0;i<NQ;i++) my.ans.push(-1); my.strikes=0; my.lock=0; my.gl=EX.gl; my.peeks=[]; my.acc=[]; my.out=false; my.peekCool=0; my.shield=0; }
 resetMy();
 
 try{ my.name=localStorage.getItem('cs-nick')||''; }catch(e){}
@@ -416,10 +502,15 @@ $('nick').addEventListener('input',function(){
 });
 
 /* ---------- exam ---------- */
-function buildExam(seed){
-  var r=mulberry(seed), idx=POOL.map(function(_,i){return i;});
-  for(var i=idx.length-1;i>0;i--){ var j=Math.floor(r()*(i+1)); var t=idx[i]; idx[i]=idx[j]; idx[j]=t; }
-  var list=idx.slice(0,NQ-1).map(function(i){return POOL[i];}).concat([FINAL]);
+function buildExam(seed,ex){
+  var r=mulberry(seed), list;
+  if(ex.fixed) list=ex.fixed.slice();
+  else {
+    var idx=ex.pool.map(function(_,i){return i;});
+    for(var i=idx.length-1;i>0;i--){ var j=Math.floor(r()*(i+1)); var t=idx[i]; idx[i]=idx[j]; idx[j]=t; }
+    list=idx.slice(0,ex.nq-(ex.final?1:0)).map(function(i){return ex.pool[i];});
+    if(ex.final) list.push(ex.final);
+  }
   return list.map(function(it){
     var o=it.o.slice();
     for(var i=o.length-1;i>0;i--){ var j=Math.floor(r()*(i+1)); var t=o[i]; o[i]=o[j]; o[j]=t; }
@@ -431,9 +522,15 @@ function buildExam(seed){
 function rt(){ return Date.now()-game.t0; }
 function qIndex(t){ return Math.floor(t/Q_MS); }
 function proctor(t){
+  if(t<0) return 'away';
+  if(EX.tutorial){
+    var tq=Math.floor(t/Q_MS), to=t-tq*Q_MS;
+    if(tq===1){ if(to>=5000&&to<6500) return 'warn'; if(to>=6500&&to<11500) return 'watch'; }
+    return 'away';
+  }
   if(t<SLOT) return 'away';
   var s=Math.floor(t/SLOT), o=t-s*SLOT;
-  if(r01(game.seed,s+7)>=0.5) return 'away';
+  if(r01(game.seed,s+7)>=EX.watchP) return 'away';
   if(o<WARN) return 'warn';
   if(o<WATCH_END) return 'watch';
   return 'away';
@@ -448,6 +545,7 @@ function botAnswer(b,q){
   return w[Math.floor(r01(game.seed+b*53,q+300)*3)];
 }
 function botPeekTimes(b){
+  if(EX.tutorial) return b===0?[(NQ-1)*Q_MS+3000]:[];
   var out=[];
   for(var q=0;q<NQ;q++) if(r01(game.seed+b*17,q+400)<BOTS[b].peek) out.push(q*Q_MS+4000+Math.floor(r01(game.seed+b*29,q+500)*9000));
   return out;
@@ -524,7 +622,7 @@ function roster(t){
 function presenceObj(){
   return {
     id:my.id, name:my.name, st:screen==='lobby'?'lobby':(screen==='result'?'done':'play'),
-    go:game?{seed:game.seed,t0:game.t0,bots:game.bots?1:0}:null,
+    go:(game&&!game.ex.tutorial)?{seed:game.seed,t0:game.t0,bots:game.bots?1:0,ex:game.ex.id}:null,
     ans:my.ans, score:game?myScore():0, strikes:my.strikes, out:my.out?1:0,
     peeks:my.peeks, acc:my.acc
   };
@@ -546,12 +644,14 @@ function checkAdopt(){
   if(game && best.t0<=game.t0) return;
   var free=!game || now>game.t0+TOTAL+1500 || now<game.t0;
   if(!free) return;
-  if(now>=best.t0+TOTAL) return;
-  if(now>=best.t0){ lateGo=best; return; }
+  var bex=EXAMS[best.ex]||EXAMS.final, bEnd=best.t0+bex.nq*bex.qms;
+  if(now>=bEnd) return;
+  if(now>=best.t0){ lateGo={t0:best.t0,end:bEnd}; return; }
   begin(best);
 }
 function begin(go){
-  game={seed:go.seed,t0:go.t0,bots:!!go.bots,exam:buildExam(go.seed)};
+  var ex=EXAMS[go.ex]||EXAMS.final; setExam(ex);
+  game={seed:go.seed,t0:go.t0,bots:!!go.bots,exam:buildExam(go.seed,ex),ex:ex};
   resetMy(); reveal={}; hint={}; prevSus=0; prevPen=0; lateGo=null;
   applyConsumables();
   screen='game';
@@ -566,8 +666,13 @@ function startGame(){
   if(!sig.has){ toast('답안지 아래에 서명해 주세요.'); return; }
   sigURL=sig.cv.toDataURL('image/png'); sig.clear();
   if(!my.name) my.name='응시생'+(10+Math.floor(Math.random()*89));
-  var go={seed:Math.floor(Math.random()*2e9)+1,t0:Date.now()+COUNT_MS,bots:others().length===0?1:0};
+  var go={seed:Math.floor(Math.random()*2e9)+1,t0:Date.now()+COUNT_MS,bots:others().length===0?1:0,ex:selEx};
   begin(go);
+}
+function startTutorial(){
+  if(!my.name) my.name='응시생'+(10+Math.floor(Math.random()*89));
+  sigURL='';
+  begin({seed:Math.floor(Math.random()*2e9)+1,t0:Date.now()+3000,bots:1,ex:'tutorial'});
 }
 var _qb=null;
 
@@ -586,14 +691,15 @@ function roll(ph,warnP,awayP){
   return Math.random()<awayP;
 }
 function caught(why){
+  if(EX.tutorial){ my.lock=Date.now()+1600; fx.shake=0.3; $('caughtSub').textContent='연습이라 감점은 없어요'; toast('적발! 실제 시험이라면 -150점이에요. (연습이라 감점은 없어요)','bad'); return true; }
   if(my.shield>0){ my.shield--; fx.shake=0.2; toast('합격 엿이 대신 걸려줬다! 적발 무효','good'); pushPresence(true); return false; }
   applyStrike(why); return true;
 }
 function applyStrike(why){
   my.strikes++; my.lock=Date.now()+3000; fx.shake=0.35;
-  var left=3-my.strikes;
-  if(my.strikes>=3){ my.out=true; toast('퇴실 조치! 세 번 걸려서 시험장에서 쫓겨났다 (-150)','bad'); $('caughtSub').textContent='퇴실입니다. 짐 챙겨서 나가세요'; }
-  else { toast(why+' -150점 (경고 '+my.strikes+'/3)','bad'); $('caughtSub').textContent='경고 '+my.strikes+'회 · 퇴실까지 '+left+'번 남음'; }
+  var left=MAXS-my.strikes;
+  if(my.strikes>=MAXS){ my.out=true; toast('퇴실 조치! '+MAXS+'번 걸려서 시험장에서 쫓겨났다 (-150)','bad'); $('caughtSub').textContent='퇴실입니다. 짐 챙겨서 나가세요'; }
+  else { toast(why+' -150점 (경고 '+my.strikes+'/'+MAXS+')','bad'); $('caughtSub').textContent='경고 '+my.strikes+'회 · 퇴실까지 '+left+'번 남음'; }
   pushPresence(true);
 }
 function doAnswer(i){
@@ -644,6 +750,8 @@ document.addEventListener('click',function(e){
   if(act==='settings'){ stp.hidden=!stp.hidden; renderSettings(); }
   else if(act==='mode') setMode(el.getAttribute('data-v')==='3d',false);
   else if(act==='start') startGame();
+  else if(act==='tutorial') startTutorial();
+  else if(act==='exam'){ selEx=el.getAttribute('data-id'); try{ localStorage.setItem('cs-exam',selEx); }catch(e){} renderExams(); }
   else if(act==='again') backToLobby();
   else if(act==='clearsig') sig.clear();
   else if(act==='clearpad') pad.clear();
@@ -657,7 +765,7 @@ document.addEventListener('click',function(e){
 });
 
 /* ---------- rendering ---------- */
-function dots(n){ var s=''; for(var i=0;i<3;i++) s+=i<n?'●':'○'; return s; }
+function dots(n){ var s=''; for(var i=0;i<MAXS;i++) s+=i<n?'●':'○'; return s; }
 
 function renderLobby(){
   var list=[{name:my.name||'(이름 입력 전)',me:true,st:'대기 중'}];
@@ -673,8 +781,10 @@ function renderLobby(){
   if(room){ pill.textContent=n>0?('시험장에 '+(n+1)+'명 입장'):'혼자 입장 · AI 학생과 연습'; pill.className='pill'+(n>0?' live':''); }
   else { pill.textContent='연습 모드 · AI 학생과 시험'; pill.className='pill'; }
   var note=$('lobbyNote');
-  if(lateGo){ var left=Math.max(0,Math.ceil((lateGo.t0+TOTAL-Date.now())/1000)); note.textContent='지금 다른 사람들이 시험 중입니다. 약 '+left+'초 뒤에 끝나면 같이 시작할 수 있어요.'; }
+  if(lateGo){ var left=Math.max(0,Math.ceil((lateGo.end-Date.now())/1000)); note.textContent='지금 다른 사람들이 시험 중입니다. 약 '+left+'초 뒤에 끝나면 같이 시작할 수 있어요.'; }
+  else if(!inv.tut) note.textContent='처음이라면 튜토리얼부터 해보세요. 서명 없이 바로 시작할 수 있어요.';
   else note.textContent=n>0?'시작 버튼을 누르면 5초 뒤 모두 동시에 시험이 시작됩니다.':'친구에게 이 링크를 보내면 같은 시험장에서 만날 수 있어요.';
+  $('tutBtn').classList.toggle('pulse',!inv.tut);
 }
 
 function phaseText(ph){
@@ -740,6 +850,16 @@ function renderPlay(){
   if(sus>prevSus){ toast('뒤통수가 따갑다. 누군가 내 답안을 훔쳐본 것 같다.'); prevSus=sus; }
   var pen=penaltiesOnMe();
   if(pen>prevPen){ toast('누군가 나를 지목했고, 사실이었다. -100점','bad'); prevPen=pen; }
+
+  var ch=$('coach');
+  if(EX.tutorial&&t>=0){
+    var c=COACH[qi]||COACH[0];
+    if(qi===1&&ph==='warn') c=['2/4 감독관 경고','노란 !가 떴어요. 감독관이 고개를 돌리는 중이에요. 곧 빨간 !!로 바뀝니다.'];
+    else if(qi===1&&ph==='watch') c=['2/4 감독관 경고','빨간 !!예요. 노려보는 중이에요. 이때 [훔쳐보기]를 누르면 적발됩니다. 한 번 걸려 보세요.'];
+    else if(qi===2&&hint[qi]) c=['3/4 AI 안경','정답이 표시됐어요. 안경은 횟수가 정해져 있고, 감독관이 볼 때 쓰면 들켜요.'];
+    else if(qi===3&&sus>0) c=['4/4 지목','방금 누군가 내 답을 훔쳐봤어요! 좌석표에서 의심되는 사람의 [지목]을 눌러 보세요. 맞히면 +100점, 틀리면 -100점이에요.'];
+    ch.hidden=false; setHTML(ch,'<b>'+c[0]+'</b><span>'+c[1]+'</span>');
+  } else ch.hidden=true;
 }
 
 function renderResult(){
@@ -747,11 +867,11 @@ function renderResult(){
   rows.sort(function(a,b){ return (a.out-b.out)||(b.score-a.score); });
   var maxPeek=Math.max.apply(null,rows.map(function(r){return r.peekN;}));
   var myRank=rows.findIndex(function(r){return r.me;})+1, me=rows[myRank-1];
-  var head=me.out?'퇴실당했다. 다음 학기에 다시 만나자.':
+  var head=EX.tutorial?'튜토리얼 완료! 이제 진짜 시험장으로 가볼까요?':me.out?'퇴실당했다. 다음 학기에 다시 만나자.':
     myRank===1?(my.peeks.length===0?'1등. 실력으로 따낸 정직한 결과다.':'1등. 양심은 시험지 뒷면에 두고 왔다.'):
     myRank+'등. 다음 시험에는 옆자리를 잘 고르자.';
-  if(!game.paid){ game.paid=true; game.earn=20+Math.max(0,Math.floor(me.score/10)); inv.pts+=game.earn; saveInv(); renderShop(); }
-  var html='<div class="card"><p class="kicker">채점 결과</p><h2>'+head+'</h2><p class="note" style="margin:0">+'+game.earn+'P 획득 · 보유 '+inv.pts+'P</p><ol class="rank">'+rows.map(function(r,i){
+  if(!game.paid){ game.paid=true; game.earn=EX.tutorial?(inv.tut?0:50):Math.round((20+Math.max(0,Math.floor(me.score/10)))*EX.reward); if(EX.tutorial) inv.tut=true; inv.pts+=game.earn; saveInv(); renderShop(); }
+  var html='<div class="card"><p class="kicker">채점 결과 · '+esc(game.ex.name)+'</p><h2>'+head+'</h2><p class="note" style="margin:0">+'+game.earn+'P 획득 · 보유 '+inv.pts+'P</p><ol class="rank">'+rows.map(function(r,i){
     var tags='';
     if(r.out) tags+='<span class="tag bad">퇴실</span>';
     else if(r.strikes>0) tags+='<span class="tag bad">적발 '+r.strikes+'회</span>';
@@ -764,7 +884,7 @@ function renderResult(){
 }
 
 function tick(){
-  if(screen!=='game') $('alertmark').setAttribute('data-ph','away');
+  if(screen!=='game'){ $('alertmark').setAttribute('data-ph','away'); $('coach').hidden=true; }
   if(game){
     var t=rt();
     if(t>=TOTAL+1500 && screen!=='result'){ screen='result'; $('play').hidden=true; $('result').hidden=false; window.scrollTo(0,0); pushPresence(true); }
@@ -1076,11 +1196,12 @@ var ITEMS={
   battery:{kind:'use',name:'AI 안경 배터리',desc:'다음 시험에서 AI 안경을 1회 더 쓴다.',price:60}
 };
 var KIND={pen:'필기구',tool:'도구',use:'소모품'};
-var inv={pts:100,own:{pencil:1},pen:'pencil',n:{candy:0,battery:0}};
+var inv={pts:100,own:{pencil:1},pen:'pencil',n:{candy:0,battery:0},tut:false};
 try{
   var raw=JSON.parse(localStorage.getItem('cs-inv')||'null');
   if(raw&&typeof raw==='object'){
     if(+raw.pts>=0) inv.pts=+raw.pts;
+    inv.tut=!!raw.tut;
     if(raw.own&&typeof raw.own==='object'){ Object.keys(raw.own).forEach(function(k){ if(ITEMS[k]&&ITEMS[k].kind!=='use') inv.own[k]=1; }); }
     if(ITEMS[raw.pen]&&inv.own[raw.pen]) inv.pen=raw.pen;
     if(raw.n){ inv.n={candy:Math.max(0,+raw.n.candy||0),battery:Math.max(0,+raw.n.battery||0)}; }
@@ -1090,9 +1211,10 @@ function saveInv(){ try{ localStorage.setItem('cs-inv',JSON.stringify(inv)); }ca
 var eraserOn=false, sigURL='';
 
 function applyConsumables(){
+  if(EX.tutorial) return;
   var msg=[];
   if(inv.n.candy>0){ inv.n.candy--; my.shield=1; msg.push('합격 엿'); }
-  if(inv.n.battery>0){ inv.n.battery--; my.gl+=1; msg.push('AI 안경 배터리'); }
+  if(inv.n.battery>0&&EX.gl>0){ inv.n.battery--; my.gl+=1; msg.push('AI 안경 배터리'); }
   if(msg.length){ saveInv(); renderShop(); setTimeout(function(){ toast(msg.join(' · ')+' 효과 적용','good'); },700); }
 }
 function buy(id){
@@ -1153,7 +1275,15 @@ function renderShop(){
       (it.kind==='use'?'<span class="own">보유 '+inv.n[k]+'개</span>':'')+btn+'</div>';
   }).join(''));
 }
-wirePad(sig,true); wirePad(pad,false); syncStart(); renderTools(); renderShop();
+var selEx='final'; try{ var se0=localStorage.getItem('cs-exam'); if(EXAMS[se0]&&!EXAMS[se0].tutorial) selEx=se0; }catch(e){}
+function renderExams(){
+  setHTML($('exams'),EXAM_ORDER.map(function(k){
+    var e=EXAMS[k];
+    return '<button class="examopt'+(selEx===k?' on':'')+'" data-act="exam" data-id="'+k+'"><span class="tg">'+e.tag+'</span><b>'+esc(e.name)+'</b><small>'+esc(e.desc)+'</small></button>';
+  }).join(''));
+  $('phTitle').textContent='2026학년도 '+EXAMS[selEx].name+' 답안지';
+}
+wirePad(sig,true); wirePad(pad,false); syncStart(); renderTools(); renderShop(); renderExams();
 
 var pref='3d'; try{ pref=localStorage.getItem('cs-view')||'3d'; }catch(e){}
 setMode(pref!=='2d',true);
@@ -1172,5 +1302,5 @@ try{
 }catch(e){}
 })();
 </script>
-</body>
-</html>
+
+</body></html>
